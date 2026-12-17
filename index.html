@@ -1,0 +1,835 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>照片批次改名工具</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+  :root{
+    --bg:#e9edf1; --panel:#ffffff; --panel2:#f4f6f8; --ink:#16202b; --muted:#5d6b7a;
+    --line:#d7dee6; --accent:#0f766e; --accent-ink:#ffffff; --accent-soft:#e0f2f0;
+    --amber:#b45309; --amber-soft:#fdf0dd; --danger:#b42318; --danger-soft:#fdecea;
+    --ok:#067647; --shadow:0 1px 2px rgba(22,32,43,.06),0 8px 24px rgba(22,32,43,.06);
+    --radius:14px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0e141b; --panel:#18222d; --panel2:#1f2b38; --ink:#e8eef4; --muted:#9fb0c0;
+      --line:#2c3b4a; --accent:#2dd4bf; --accent-ink:#06231f; --accent-soft:#123b36;
+      --amber:#fbbf24; --amber-soft:#3a2c10; --danger:#f97066; --danger-soft:#3d1a16;
+      --ok:#32d583; --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.35);
+    }
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"Noto Sans TC",-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;
+    padding-bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 92px);
+  }
+  button,input,select,textarea{font:inherit;color:inherit}
+  button{min-height:40px;cursor:pointer}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  .wrap{max-width:1120px;margin:0 auto;padding:20px 16px 8px}
+
+  /* ---------- intro ---------- */
+  .intro h1{font-size:clamp(24px,4.5vw,34px);font-weight:900;letter-spacing:.01em;margin:4px 0 8px;line-height:1.25}
+  .intro p{margin:0;color:var(--muted);font-size:15px;line-height:1.7;max-width:44em}
+  .pattern{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 4px;align-items:center}
+  .pattern .chip{
+    background:var(--panel);border:1px solid var(--line);border-radius:8px;
+    padding:5px 10px;font-size:13.5px;box-shadow:var(--shadow);
+  }
+  .pattern .chip b{color:var(--amber);font-weight:900}
+  .pattern .dots{color:var(--muted);font-weight:700}
+  .steps{display:flex;flex-wrap:wrap;gap:8px 20px;margin:16px 0 18px;font-size:14px;font-weight:700}
+  .steps span{display:inline-flex;align-items:center;gap:8px}
+  .steps i{
+    font-style:normal;width:24px;height:24px;border-radius:50%;flex:none;
+    background:var(--accent);color:var(--accent-ink);
+    display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:900;
+  }
+
+  /* ---------- layout ---------- */
+  .layout{display:grid;grid-template-columns:360px 1fr;gap:16px;align-items:start}
+  @media (max-width:860px){.layout{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+  .card + .card{margin-top:16px}
+  .card-body{padding:16px}
+  .card h2{font-size:16px;font-weight:900;margin:0 0 4px;display:flex;align-items:center;gap:8px}
+  .card .sub{color:var(--muted);font-size:13px;line-height:1.6;margin:0 0 12px}
+
+  /* ---------- dropzone ---------- */
+  .drop{
+    border:2px dashed var(--line);border-radius:var(--radius);background:var(--panel2);
+    padding:26px 16px;text-align:center;transition:border-color .15s,background .15s;
+  }
+  .drop.over{border-color:var(--accent);background:var(--accent-soft)}
+  .drop .big{font-size:17px;font-weight:900;margin:0 0 4px}
+  .drop .small{color:var(--muted);font-size:13px;margin:0 0 14px;line-height:1.6}
+  .drop svg{display:block;margin:0 auto 10px;color:var(--accent)}
+
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:7px;
+    border:1px solid var(--line);background:var(--panel);color:var(--ink);
+    border-radius:10px;padding:8px 16px;font-weight:700;font-size:14.5px;text-decoration:none;
+  }
+  .btn:hover{border-color:var(--accent)}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+  .btn.primary:disabled{opacity:.45;cursor:not-allowed}
+  .btn.small{min-height:38px;padding:5px 12px;font-size:13.5px;border-radius:8px}
+  .btn.danger:hover{border-color:var(--danger);color:var(--danger)}
+  .btnrow{display:flex;flex-wrap:wrap;gap:8px}
+
+  /* ---------- form controls ---------- */
+  .field{margin-top:14px}
+  .field > label{display:block;font-size:13.5px;font-weight:900;margin-bottom:6px}
+  .field .hint{color:var(--muted);font-size:12.5px;line-height:1.6;margin-top:6px}
+  textarea,input[type="text"],input[type="number"]{
+    width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:10px;
+    padding:10px 12px;font-size:15px;outline:none;
+  }
+  textarea:focus,input:focus{border-color:var(--accent);background:var(--panel)}
+  textarea{resize:vertical;line-height:1.9}
+  .seg{display:flex;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:3px;gap:3px}
+  .seg button{
+    flex:1;border:0;background:transparent;border-radius:7px;min-height:38px;
+    font-weight:700;font-size:14px;color:var(--muted);padding:4px 6px;
+  }
+  .seg button[aria-pressed="true"]{background:var(--panel);color:var(--ink);box-shadow:var(--shadow)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+  .livefmt{
+    margin-top:14px;background:var(--amber-soft);border-radius:10px;padding:10px 12px;
+    font-size:14px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;
+  }
+  .livefmt .lab{font-weight:900;font-size:12.5px;color:var(--amber)}
+  .livefmt .ex{font-size:15.5px}
+  .livefmt .ex b{color:var(--amber);font-weight:900}
+
+  /* ---------- file list ---------- */
+  .list-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:14px 16px;border-bottom:1px solid var(--line)}
+  .list-head h2{margin:0;font-size:16px;font-weight:900}
+  .list-head .count{color:var(--muted);font-size:13.5px;font-weight:700}
+  .list-head .spacer{flex:1}
+  .list-foot{padding:14px 16px 18px;border-top:1px dashed var(--line);text-align:center}
+  .list-foot p{color:var(--muted);font-size:12.5px;line-height:1.6;margin:9px 0 0}
+  #previewCard.drop-over{outline:2px dashed var(--accent);outline-offset:-6px}
+  .rows{list-style:none;margin:0;padding:6px}
+  .row{
+    display:flex;align-items:center;gap:12px;padding:8px;border-radius:10px;
+  }
+  .row:hover{background:var(--panel2)}
+  .row.dragging{opacity:.4}
+  .row.dup{background:var(--danger-soft)}
+  .duptag{
+    background:#b42318;color:#fff;border-radius:6px;font-size:11.5px;
+    font-weight:900;padding:2px 7px;white-space:nowrap;vertical-align:2px;
+  }
+  .row.drop-before{box-shadow:inset 0 2px 0 var(--accent)}
+  .row .idx{width:26px;flex:none;text-align:right;color:var(--muted);font-size:13px;font-weight:700}
+  .thumb{
+    width:56px;height:56px;flex:none;border-radius:8px;overflow:hidden;background:var(--panel2);
+    border:1px solid var(--line);display:flex;align-items:center;justify-content:center;
+    color:var(--muted);font-size:11px;font-weight:900;text-transform:uppercase;position:relative;
+  }
+  .thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+  .names{flex:1;min-width:0}
+  .names .orig{display:block;color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .names .new{font-size:15.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+  .names .new b{color:var(--amber);font-weight:900}
+  .groupchip{
+    flex:none;background:var(--accent-soft);color:var(--accent);border-radius:999px;
+    font-size:12px;font-weight:900;padding:4px 10px;white-space:nowrap;
+  }
+  @media (prefers-color-scheme:dark){.groupchip{color:var(--accent)}}
+  .row .ops{display:flex;gap:2px;flex:none}
+  .iconbtn{
+    width:38px;height:38px;min-height:38px;border:1px solid transparent;background:transparent;
+    border-radius:8px;color:var(--muted);font-size:16px;line-height:1;padding:0;
+    display:inline-flex;align-items:center;justify-content:center;
+  }
+  .iconbtn:hover{border-color:var(--line);color:var(--ink);background:var(--panel)}
+  .iconbtn:disabled{opacity:.3;cursor:default}
+  .iconbtn.rm:hover{color:var(--danger);border-color:var(--danger)}
+  .group-sep{
+    display:flex;align-items:center;gap:10px;margin:10px 8px 2px;color:var(--muted);
+    font-size:12px;font-weight:900;letter-spacing:.06em;
+  }
+  .group-sep::after{content:"";flex:1;border-top:1px solid var(--line)}
+  .group-sep .gname{color:var(--ink);letter-spacing:0;font-size:13px}
+  .empty{padding:34px 20px;text-align:center;color:var(--muted);line-height:1.8;font-size:14.5px}
+  .empty .exmap{display:inline-block;text-align:left;margin-top:10px;font-size:13.5px;line-height:2}
+  .empty .exmap b{color:var(--amber)}
+
+  .alert{
+    border-radius:10px;padding:11px 14px;font-size:14px;line-height:1.65;margin:12px 16px 4px;
+    display:none;
+  }
+  .alert.show{display:block}
+  .alert.err{background:var(--danger-soft);color:var(--danger)}
+  .alert.ok{background:var(--accent-soft);color:var(--accent)}
+
+  /* ---------- sticky action bar ---------- */
+  .actionbar{
+    position:fixed;left:0;right:0;bottom:0;z-index:20;
+    background:var(--panel);border-top:1px solid var(--line);box-shadow:0 -6px 24px rgba(22,32,43,.10);
+    padding:10px 16px calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  }
+  .actionbar .inner{max-width:1120px;margin:0 auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .actionbar .summary{font-size:14px;font-weight:700;line-height:1.45;flex:1;min-width:150px}
+  .actionbar .summary .warn{color:var(--danger)}
+  .actionbar .summary .fine{color:var(--muted);font-weight:500;font-size:12.5px;display:block}
+  .actionbar .btn.primary{padding:10px 22px;font-size:15.5px;border-radius:11px}
+  @media (max-width:560px){
+    .thumb{width:48px;height:48px}
+    .row{gap:9px;padding:7px 4px}
+    .row .idx{display:none}
+    .groupchip{display:none}
+    .actionbar .btn.primary{flex:1}
+    .actionbar .summary .fine{display:none}
+    .actionbar .btn{padding:8px 12px;font-size:13.5px}
+    .names .new{font-size:15px}
+  }
+  .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="intro">
+    <h1>每 5 張換一個主檔名，後綴依序 A、B、C、D、E</h1>
+    <p>選好照片、填上每一組的主檔名，工具會照順序幫你改名並打包下載。照片只在你的裝置上處理，不會上傳到任何地方。</p>
+    <div class="pattern mono" aria-hidden="true">
+      <span class="chip">aaa.<b>A</b>.jpg</span><span class="chip">aaa.<b>B</b>.jpg</span><span class="chip">aaa.<b>C</b>.jpg</span><span class="chip">aaa.<b>D</b>.jpg</span><span class="chip">aaa.<b>E</b>.jpg</span>
+      <span class="dots">→</span>
+      <span class="chip">bbb.<b>A</b>.jpg</span><span class="chip">bbb.<b>B</b>.jpg</span><span class="dots">…</span>
+    </div>
+    <div class="steps">
+      <span><i>1</i>加入照片</span>
+      <span><i>2</i>設定主檔名</span>
+      <span><i>3</i>預覽確認</span>
+      <span><i>4</i>一鍵下載</span>
+    </div>
+  </header>
+
+  <div class="layout">
+    <!-- ===== left: settings ===== -->
+    <div>
+      <section class="card">
+        <div class="card-body">
+          <h2>1. 加入照片</h2>
+          <p class="sub">可以分批加入，不用一次選完。後加的照片會接在清單最後面，照加入順序改名，之後還能刪除或上下調整順序。</p>
+          <div class="drop" id="drop">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-4.5-4.5L6 21"/></svg>
+            <p class="big">把照片拖到這裡</p>
+            <p class="small">或按下面的按鈕選取（可多選，可分批重複加入）</p>
+            <button class="btn primary" id="pickBtn" type="button">＋ 加入照片</button>
+            <input class="sr-only" type="file" id="fileInput" accept="image/*" multiple>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-body">
+          <h2>2. 設定主檔名</h2>
+          <p class="sub">每一組共用一個主檔名，組內再用 A、B、C… 區分。</p>
+
+          <div class="seg" role="group" aria-label="主檔名來源">
+            <button type="button" id="modeManual" aria-pressed="true">自己填清單</button>
+            <button type="button" id="modeAuto" aria-pressed="false">自動編號</button>
+          </div>
+
+          <div id="manualBox">
+            <div class="field">
+              <label for="namesInput">主檔名清單（一行一個）</label>
+              <textarea id="namesInput" rows="6" class="mono" placeholder="aaa&#10;bbb&#10;ccc" autocomplete="off" spellcheck="false"></textarea>
+              <p class="hint" id="namesHint">第 1 行給第 1 組、第 2 行給第 2 組，依此類推。某一行留白（或沒填到那一組），該組就不加主檔名，檔名只會有 A、B、C…，例如 A.jpg、B.jpg。</p>
+            </div>
+            <div class="btnrow" style="margin-top:10px">
+              <button class="btn small" type="button" id="exampleBtn">填入範例 aaa / bbb / ccc</button>
+            </div>
+          </div>
+
+          <div id="autoBox" hidden>
+            <div class="grid3">
+              <div class="field">
+                <label for="autoPrefix">開頭文字</label>
+                <input type="text" id="autoPrefix" class="mono" value="IMG" autocomplete="off">
+              </div>
+              <div class="field">
+                <label for="autoStart">起始編號</label>
+                <input type="number" id="autoStart" value="1" min="0" step="1">
+              </div>
+              <div class="field">
+                <label for="autoDigits">編號位數</label>
+                <input type="number" id="autoDigits" value="3" min="1" max="8" step="1">
+              </div>
+            </div>
+            <p class="hint" style="color:var(--muted);font-size:12.5px;line-height:1.6;margin-top:8px">例如開頭填 IMG、起始 1、位數 3，主檔名就是 IMG001、IMG002、IMG003…。開頭文字或起始編號留白，該部分就不會出現在檔名上（編號位數留白則不補 0）；兩個都留白，檔名就只剩 A、B、C…。</p>
+          </div>
+
+          <div class="grid2">
+            <div class="field">
+              <label for="groupSize">每組幾張</label>
+              <input type="number" id="groupSize" value="5" min="1" max="52" step="1">
+              <p class="hint">預設 5 張，後綴就是 A～E。</p>
+            </div>
+            <div class="field">
+              <label>主檔名與後綴之間</label>
+              <div class="seg" role="group" aria-label="分隔符號" id="sepSeg">
+                <button type="button" data-sep="." aria-pressed="true">.</button>
+                <button type="button" data-sep="_" aria-pressed="false">_</button>
+                <button type="button" data-sep="-" aria-pressed="false">-</button>
+                <button type="button" data-sep="" aria-pressed="false">無</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid2">
+            <div class="field">
+              <label for="suffixLetters">後綴字母</label>
+              <input type="text" id="suffixLetters" class="mono" value="ABCDE" autocomplete="off" spellcheck="false" maxlength="52">
+              <p class="hint">預設 A、B、C、D、E，可改成自己要的字母，依序使用；字母不夠用時按字母順序往後補（Z 之後是 AA）。留白時用預設 A～E。</p>
+            </div>
+            <div class="field">
+              <label>副檔名</label>
+              <div class="seg" role="group" aria-label="副檔名格式" id="extSeg">
+                <button type="button" data-ext="lower" aria-pressed="true">小寫 .jpg</button>
+                <button type="button" data-ext="keep" aria-pressed="false">保持原樣</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="livefmt">
+            <span class="lab">改名格式</span>
+            <span class="ex mono" id="fmtExample"></span>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ===== right: preview ===== -->
+    <section class="card" id="previewCard" aria-label="改名預覽">
+      <div class="list-head">
+        <h2>3. 預覽確認</h2>
+        <span class="count" id="listCount"></span>
+        <span class="spacer"></span>
+        <button class="btn small primary" type="button" id="addBtn">＋ 加入照片</button>
+        <button class="btn small" type="button" id="sortNameBtn">依原檔名排序</button>
+        <button class="btn small" type="button" id="sortTimeBtn">依拍攝時間排序</button>
+        <button class="btn small danger" type="button" id="clearBtn">全部清除</button>
+      </div>
+      <div class="alert err" id="alertBox" role="alert"></div>
+      <div class="alert ok" id="okBox" role="status"></div>
+      <div id="emptyBox" class="empty">
+        還沒有照片。按上方「＋ 加入照片」開始，可以分批一直加。<br>加入後，這裡會即時顯示每一張改名後的檔名。
+        <br>
+        <span class="exmap mono">
+          第 1 組（aaa）：aaa.<b>A</b>.jpg、aaa.<b>B</b>.jpg、aaa.<b>C</b>.jpg、aaa.<b>D</b>.jpg、aaa.<b>E</b>.jpg<br>
+          第 2 組（bbb）：bbb.<b>A</b>.jpg、bbb.<b>B</b>.jpg、bbb.<b>C</b>.jpg、bbb.<b>D</b>.jpg、bbb.<b>E</b>.jpg
+        </span>
+      </div>
+      <ol class="rows" id="rows"></ol>
+      <div class="list-foot" id="listFoot" hidden>
+        <button class="btn" type="button" id="addBtn2">＋ 加入更多照片（接在最後面）</button>
+        <p>還可以繼續分批加入，新的照片會照加入順序排進清單；也可以直接把照片拖到這個清單上。</p>
+      </div>
+    </section>
+  </div>
+</div>
+
+<div class="actionbar">
+  <div class="inner">
+    <div class="summary" id="summary">尚未選照片</div>
+    <button class="btn" type="button" id="copyBtn" disabled>複製檔名清單</button>
+    <button class="btn" type="button" id="csvBtn" disabled>下載對照表</button>
+    <button class="btn primary" type="button" id="zipBtn" disabled>一鍵下載全部照片（ZIP）</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var $ = function(id){ return document.getElementById(id); };
+
+  var state = {
+    files: [],            // {file, url}
+    mode: "manual",       // manual | auto
+    sep: ".",
+    extMode: "lower",
+    busy: false
+  };
+
+  /* ---------- helpers ---------- */
+  function esc(s){
+    return String(s).replace(/[&<>"']/g, function(c){
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+    });
+  }
+  function cleanName(s){
+    return String(s).replace(/[\\/:*?"<>|]/g, "").replace(/[. ]+$/,"").trim();
+  }
+  function extOf(name){
+    var i = name.lastIndexOf(".");
+    if (i <= 0 || i === name.length - 1) return "";
+    return name.slice(i); // includes dot
+  }
+  function excelLetter(n){ // 0->A ... 25->Z, 26->AA
+    var s = "", m = n;
+    do { s = String.fromCharCode(65 + (m % 26)) + s; m = Math.floor(m / 26) - 1; } while (m >= 0);
+    return s;
+  }
+  function suffixLetters(){
+    // Blank falls back to the default A-E so a suffix always exists
+    // (without it, files in a group would collide).
+    var raw = String($("suffixLetters").value).replace(/\s+/g, "");
+    if (!raw) raw = "ABCDE";
+    return raw.split("");
+  }
+  function suffixAt(pos){
+    var letters = suffixLetters();
+    if (pos < letters.length) return letters[pos];
+    // Letters exhausted: continue after the last letter (Z -> AA),
+    // keeping its case; a non-letter last char falls back to A, B, C...
+    var last = letters[letters.length - 1];
+    var code = last.charCodeAt(0);
+    var lower = code >= 97 && code <= 122;
+    var upper = code >= 65 && code <= 90;
+    if (!upper && !lower) return excelLetter(pos);
+    var n = (lower ? code - 97 : code - 65) + (pos - letters.length) + 1;
+    var s = excelLetter(n);
+    return lower ? s.toLowerCase() : s;
+  }
+  function groupSize(){
+    var n = parseInt($("groupSize").value, 10);
+    if (!isFinite(n) || n < 1) n = 1;
+    if (n > 52) n = 52;
+    return n;
+  }
+  function manualNames(){
+    // Blank lines are kept as an empty main name for that group (only
+    // trailing blank lines are dropped), so a blank entry simply does
+    // not appear in the filename instead of shifting later groups up.
+    var lines = $("namesInput").value.split(/\r?\n/).map(cleanName);
+    while (lines.length && lines[lines.length - 1] === "") lines.pop();
+    return lines;
+  }
+  function autoName(groupIdx){
+    // A blank field contributes nothing: no default prefix, no number.
+    var prefix = cleanName($("autoPrefix").value);
+    var startRaw = String($("autoStart").value).trim();
+    if (startRaw === "") return prefix;
+    var start = parseInt(startRaw, 10);
+    if (!isFinite(start) || start < 0) start = 0;
+    var digitsRaw = String($("autoDigits").value).trim();
+    var digits = digitsRaw === "" ? 0 : parseInt(digitsRaw, 10);
+    if (!isFinite(digits) || digits < 0) digits = 0;
+    if (digits > 8) digits = 8;
+    var num = String(start + groupIdx);
+    while (num.length < digits) num = "0" + num;
+    return prefix + num;
+  }
+  function mainNameFor(groupIdx){
+    if (state.mode === "auto") return autoName(groupIdx);
+    var names = manualNames();
+    return groupIdx < names.length ? names[groupIdx] : "";
+  }
+  // Returns array parallel to state.files: {main, letter, ext, newName, group, pos}
+  function plan(){
+    var gs = groupSize();
+    return state.files.map(function(item, i){
+      var group = Math.floor(i / gs), pos = i % gs;
+      var main = mainNameFor(group);
+      var letter = suffixAt(pos);
+      var ext = extOf(item.file.name);
+      if (state.extMode === "lower") ext = ext.toLowerCase();
+      return {
+        group: group, pos: pos, main: main, letter: letter, ext: ext,
+        // Blank main name: omit it and its separator entirely (A.jpg, not .A.jpg).
+        newName: main ? main + state.sep + letter + ext : letter + ext
+      };
+    });
+  }
+  function problems(p){
+    var msgs = [];
+    var total = state.files.length;
+    if (!total) return msgs;
+    // A blank main name / number is fine (it is omitted from the
+    // filename); only actual duplicate filenames block the download.
+    var seen = {}, dup = [];
+    p.forEach(function(r){
+      if (!r.newName) return;
+      var k = r.newName.toLowerCase();
+      if (seen[k] && dup.indexOf(r.newName) < 0) dup.push(r.newName);
+      seen[k] = true;
+    });
+    if (dup.length){
+      msgs.push("有重複的檔名：" + dup.join("、") + "。請檢查主檔名是否有重複，或多組都留白、只剩 A、B、C… 而撞名。");
+    }
+    return msgs;
+  }
+
+  /* ---------- render ---------- */
+  function fmtExample(){
+    var main = state.mode === "auto" ? autoName(0) : (manualNames()[0] || "");
+    var base = main ? esc(main) + esc(state.sep) : "";
+    $("fmtExample").innerHTML = base + "<b>" + suffixAt(0) + "</b>.jpg" +
+      "、" + base + "<b>" + suffixAt(1) + "</b>.jpg …";
+  }
+
+  function render(){
+    fmtExample();
+    var p = plan();
+    var total = state.files.length;
+    var gs = groupSize();
+    var groups = total ? Math.ceil(total / gs) : 0;
+
+    $("listCount").textContent = total ? ("共 " + total + " 張 · " + groups + " 組") : "";
+    $("emptyBox").style.display = total ? "none" : "block";
+    $("listFoot").hidden = !total;
+    $("clearBtn").disabled = !total;
+    $("sortNameBtn").disabled = total < 2;
+    $("sortTimeBtn").disabled = total < 2;
+
+    // Mark rows whose new name collides with another row.
+    var dupCount = {};
+    p.forEach(function(r){ var k = r.newName.toLowerCase(); dupCount[k] = (dupCount[k] || 0) + 1; });
+
+    var html = "";
+    var lastGroup = -1;
+    state.files.forEach(function(item, i){
+      var r = p[i];
+      var isDup = dupCount[r.newName.toLowerCase()] > 1;
+      if (r.group !== lastGroup){
+        lastGroup = r.group;
+        var inGroup = Math.min(gs, total - r.group * gs);
+        html += '<li class="group-sep" aria-hidden="true">第 ' + (r.group + 1) + ' 組 · ' + inGroup + ' 張' +
+                (r.main ? ' · <span class="gname mono">' + esc(r.main) + '</span>'
+                        : ' · <span class="gname">（無主檔名）</span>') + '</li>';
+      }
+      var extLabel = (extOf(item.file.name) || "IMG").replace(".", "");
+      var newHtml = (r.main ? esc(r.main) + esc(state.sep) : "") +
+        "<b>" + esc(r.letter) + "</b>" + esc(r.ext);
+      html += '<li class="row' + (isDup ? ' dup' : '') + '" draggable="true" data-i="' + i + '">' +
+        '<span class="idx">' + (i + 1) + '</span>' +
+        '<span class="thumb"><img src="' + item.url + '" alt="" onerror="this.remove()">' +
+          '<span aria-hidden="true">' + esc(extLabel) + '</span></span>' +
+        '<span class="names">' +
+          '<span class="orig mono" title="' + esc(item.file.name) + '">' + esc(item.file.name) + '</span>' +
+          '<span class="new mono" style="display:block">' + newHtml + (isDup ? ' <span class="duptag">撞名</span>' : '') + '</span>' +
+        '</span>' +
+        '<span class="groupchip">第 ' + (r.group + 1) + ' 組 · ' + esc(r.letter) + '</span>' +
+        '<span class="ops">' +
+          '<button type="button" class="iconbtn" data-act="up" data-i="' + i + '" ' + (i === 0 ? "disabled" : "") + ' aria-label="往上移">↑</button>' +
+          '<button type="button" class="iconbtn" data-act="down" data-i="' + i + '" ' + (i === total - 1 ? "disabled" : "") + ' aria-label="往下移">↓</button>' +
+          '<button type="button" class="iconbtn rm" data-act="rm" data-i="' + i + '" aria-label="移除這張">✕</button>' +
+        '</span></li>';
+    });
+    $("rows").innerHTML = html;
+
+    var msgs = problems(p);
+    var alertBox = $("alertBox");
+    if (msgs.length){
+      alertBox.textContent = msgs.join(" ");
+      alertBox.className = "alert err show";
+    } else {
+      alertBox.className = "alert err";
+      alertBox.textContent = "";
+    }
+
+    var ready = total > 0 && msgs.length === 0 && !state.busy;
+    $("zipBtn").disabled = !ready;
+    $("copyBtn").disabled = !ready;
+    $("csvBtn").disabled = !ready;
+
+    var sum = $("summary");
+    if (!total){
+      sum.innerHTML = "尚未選照片<span class=\"fine\">選好照片後，這裡會顯示組數與是否可以下載</span>";
+    } else if (msgs.length){
+      sum.innerHTML = total + " 張 · " + groups + " 組<span class=\"warn\">" + esc(msgs[0]) + "</span>";
+    } else {
+      sum.innerHTML = total + " 張 · " + groups + " 組，可以下載了" +
+        "<span class=\"fine\">按右邊按鈕，一次打包下載全部改好檔名的照片，ZIP 裡附對照表</span>";
+    }
+  }
+
+  /* ---------- file intake ---------- */
+  function addFiles(list){
+    var added = 0, skipped = 0;
+    var before = state.files.length;
+    Array.prototype.forEach.call(list, function(f){
+      if (f.type && f.type.indexOf("image/") !== 0){ skipped++; return; }
+      // Append: batches added later keep their order after earlier ones.
+      state.files.push({ file: f, url: URL.createObjectURL(f) });
+      added++;
+    });
+    render();
+    if (added){
+      showOk("已加入 " + added + " 張，目前共 " + state.files.length + " 張" +
+             (before ? "，新照片已接在清單最後面（第 " + (before + 1) + " 張起）。" : "。") +
+             "還可以再按「加入照片」繼續分批加。" +
+             (skipped ? "（略過 " + skipped + " 個不是照片的檔案）" : ""));
+    } else if (skipped){
+      showOk("沒有加入：選到的 " + skipped + " 個檔案都不是照片。");
+    }
+    return added;
+  }
+  function hideOk(){ $("okBox").className = "alert ok"; $("okBox").textContent = ""; }
+  function showOk(msg){
+    var b = $("okBox"); b.textContent = msg; b.className = "alert ok show";
+  }
+
+  function openPicker(){ $("fileInput").click(); }
+  $("pickBtn").addEventListener("click", openPicker);
+  $("addBtn").addEventListener("click", openPicker);
+  $("addBtn2").addEventListener("click", openPicker);
+  $("fileInput").addEventListener("change", function(e){
+    addFiles(e.target.files);
+    e.target.value = "";
+  });
+  var drop = $("drop");
+  ["dragenter","dragover"].forEach(function(ev){
+    drop.addEventListener(ev, function(e){ e.preventDefault(); drop.classList.add("over"); });
+  });
+  ["dragleave","drop"].forEach(function(ev){
+    drop.addEventListener(ev, function(e){ e.preventDefault(); drop.classList.remove("over"); });
+  });
+  drop.addEventListener("drop", function(e){
+    if (e.dataTransfer && e.dataTransfer.files) addFiles(e.dataTransfer.files);
+  });
+  // The preview list is also a drop target, so later batches can be
+  // dragged straight onto the list and appended in order.
+  var preview = $("previewCard");
+  ["dragenter","dragover"].forEach(function(ev){
+    preview.addEventListener(ev, function(e){
+      if (e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types || [], "Files") >= 0){
+        e.preventDefault(); preview.classList.add("drop-over");
+      }
+    });
+  });
+  ["dragleave","drop"].forEach(function(ev){
+    preview.addEventListener(ev, function(e){ preview.classList.remove("drop-over"); });
+  });
+  preview.addEventListener("drop", function(e){
+    e.preventDefault();
+    if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length){
+      addFiles(e.dataTransfer.files);
+    }
+  });
+  // Prevent the browser from navigating away if a file is dropped outside the zone.
+  ["dragover","drop"].forEach(function(ev){
+    document.addEventListener(ev, function(e){ e.preventDefault(); });
+  });
+
+  /* ---------- list ops ---------- */
+  $("rows").addEventListener("click", function(e){
+    var btn = e.target.closest ? e.target.closest("button[data-act]") : null;
+    if (!btn) return;
+    var i = parseInt(btn.getAttribute("data-i"), 10);
+    var act = btn.getAttribute("data-act");
+    if (act === "rm"){
+      URL.revokeObjectURL(state.files[i].url);
+      state.files.splice(i, 1);
+    } else if (act === "up" && i > 0){
+      var t = state.files[i - 1]; state.files[i - 1] = state.files[i]; state.files[i] = t;
+    } else if (act === "down" && i < state.files.length - 1){
+      var t2 = state.files[i + 1]; state.files[i + 1] = state.files[i]; state.files[i] = t2;
+    }
+    render();
+  });
+
+  var dragIdx = null;
+  $("rows").addEventListener("dragstart", function(e){
+    var row = e.target.closest ? e.target.closest(".row") : null;
+    if (!row) return;
+    dragIdx = parseInt(row.getAttribute("data-i"), 10);
+    row.classList.add("dragging");
+    if (e.dataTransfer) e.dataTransfer.effectAllowed = "move";
+  });
+  $("rows").addEventListener("dragend", function(){
+    dragIdx = null;
+    Array.prototype.forEach.call(document.querySelectorAll(".row"), function(r){
+      r.classList.remove("dragging","drop-before");
+    });
+  });
+  $("rows").addEventListener("dragover", function(e){
+    if (dragIdx === null) return;
+    var row = e.target.closest ? e.target.closest(".row") : null;
+    Array.prototype.forEach.call(document.querySelectorAll(".row"), function(r){
+      r.classList.toggle("drop-before", r === row);
+    });
+  });
+  $("rows").addEventListener("drop", function(e){
+    if (dragIdx === null) return;
+    var row = e.target.closest ? e.target.closest(".row") : null;
+    if (!row) return;
+    var to = parseInt(row.getAttribute("data-i"), 10);
+    if (to !== dragIdx){
+      var moved = state.files.splice(dragIdx, 1)[0];
+      state.files.splice(to, 0, moved);
+    }
+    dragIdx = null;
+    render();
+  });
+
+  $("sortNameBtn").addEventListener("click", function(){
+    state.files.sort(function(a, b){
+      return a.file.name.localeCompare(b.file.name, "zh-Hant", { numeric: true, sensitivity: "base" });
+    });
+    render();
+  });
+  $("sortTimeBtn").addEventListener("click", function(){
+    state.files.sort(function(a, b){ return (a.file.lastModified || 0) - (b.file.lastModified || 0); });
+    render();
+  });
+  $("clearBtn").addEventListener("click", function(){
+    state.files.forEach(function(it){ URL.revokeObjectURL(it.url); });
+    state.files = [];
+    hideOk();
+    render();
+  });
+
+  /* ---------- settings ---------- */
+  function segWire(id, attr, apply){
+    $(id).addEventListener("click", function(e){
+      var btn = e.target.closest ? e.target.closest("button") : null;
+      if (!btn) return;
+      Array.prototype.forEach.call($(id).querySelectorAll("button"), function(b){
+        b.setAttribute("aria-pressed", b === btn ? "true" : "false");
+      });
+      apply(btn.getAttribute(attr));
+      render();
+    });
+  }
+  segWire("sepSeg", "data-sep", function(v){ state.sep = v; });
+  segWire("extSeg", "data-ext", function(v){ state.extMode = v; });
+
+  $("modeManual").addEventListener("click", function(){ setMode("manual"); });
+  $("modeAuto").addEventListener("click", function(){ setMode("auto"); });
+  function setMode(m){
+    state.mode = m;
+    $("modeManual").setAttribute("aria-pressed", m === "manual" ? "true" : "false");
+    $("modeAuto").setAttribute("aria-pressed", m === "auto" ? "true" : "false");
+    $("manualBox").hidden = m !== "manual";
+    $("autoBox").hidden = m !== "auto";
+    render();
+  }
+  ["namesInput","autoPrefix","autoStart","autoDigits","groupSize","suffixLetters"].forEach(function(id){
+    $(id).addEventListener("input", render);
+  });
+  $("exampleBtn").addEventListener("click", function(){
+    var groups = state.files.length ? Math.ceil(state.files.length / groupSize()) : 3;
+    var names = [];
+    for (var g = 0; g < Math.max(groups, 3); g++){
+      var ch = String.fromCharCode(97 + (g % 26));
+      names.push(ch + ch + ch);
+    }
+    $("namesInput").value = names.join("\n");
+    render();
+    $("namesInput").focus();
+  });
+
+  /* ---------- outputs ---------- */
+  function mappingText(p){
+    return state.files.map(function(item, i){
+      return item.file.name + "  ->  " + p[i].newName;
+    }).join("\n");
+  }
+  function csvText(p){
+    function q(s){ return '"' + String(s).replace(/"/g, '""') + '"'; }
+    var lines = ["序號,組別,原檔名,新檔名"];
+    state.files.forEach(function(item, i){
+      lines.push([i + 1, p[i].group + 1, q(item.file.name), q(p[i].newName)].join(","));
+    });
+    return "\ufeff" + lines.join("\r\n");
+  }
+  function downloadBlob(blob, name){
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+  }
+  function downloadOneByOne(p){
+    state.files.forEach(function(item, i){
+      setTimeout(function(){ downloadBlob(item.file, p[i].newName); }, i * 350);
+    });
+  }
+  function stamp(){
+    var d = new Date(), pad = function(n){ return (n < 10 ? "0" : "") + n; };
+    return d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + "-" + pad(d.getHours()) + pad(d.getMinutes());
+  }
+
+  $("copyBtn").addEventListener("click", function(){
+    var text = mappingText(plan());
+    function done(){ showOk("檔名清單已複製，可以貼到 LINE 或記事本。"); }
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(done, function(){ fallback(); });
+    } else fallback();
+    function fallback(){
+      var ta = document.createElement("textarea");
+      ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); done(); }
+      catch (e) { showOk("複製失敗，請改用「下載對照表」。"); }
+      ta.remove();
+    }
+  });
+
+  $("csvBtn").addEventListener("click", function(){
+    downloadBlob(new Blob([csvText(plan())], { type: "text/csv;charset=utf-8" }),
+                 "檔名對照表-" + stamp() + ".csv");
+    showOk("對照表已下載（CSV，可用 Excel 開啟）。");
+  });
+
+  $("zipBtn").addEventListener("click", function(){
+    var p = plan();
+    if (!state.files.length || problems(p).length) return;
+
+    if (typeof JSZip === "undefined"){
+      // Fallback: download each renamed file one by one.
+      downloadOneByOne(p);
+      showOk("打包元件載入失敗，改為逐張下載改好名的照片，請允許瀏覽器的多檔案下載。");
+      return;
+    }
+
+    state.busy = true;
+    var btn = $("zipBtn");
+    btn.textContent = "打包中… 0%";
+    render();
+    btn.disabled = true;
+
+    var zip = new JSZip();
+    state.files.forEach(function(item, i){ zip.file(p[i].newName, item.file); });
+    zip.file("檔名對照表.csv", csvText(p));
+
+    zip.generateAsync({ type: "blob", compression: "STORE" }, function(meta){
+      btn.textContent = "打包中… " + Math.round(meta.percent) + "%";
+    }).then(function(blob){
+      downloadBlob(blob, "改名照片-" + stamp() + ".zip");
+      showOk("完成！" + state.files.length + " 張照片已改名並打包成 ZIP，解壓縮後就是新檔名。");
+    }).catch(function(){
+      // Packing failed (e.g. too many / too large files): fall back to
+      // downloading the renamed files one by one instead of failing.
+      downloadOneByOne(p);
+      showOk("打包失敗，改為逐張下載改好名的照片，請允許瀏覽器的多檔案下載；也可以分批處理再試一次。");
+    }).then(function(){
+      state.busy = false;
+      btn.textContent = "一鍵下載全部照片（ZIP）";
+      render();
+    });
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
