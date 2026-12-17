@@ -37,8 +37,6 @@
   button{min-height:40px;cursor:pointer}
   .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
   .wrap{max-width:1120px;margin:0 auto;padding:20px 16px 8px}
-
-  /* ---------- intro ---------- */
   .intro h1{font-size:clamp(24px,4.5vw,34px);font-weight:900;letter-spacing:.01em;margin:4px 0 8px;line-height:1.25}
   .intro p{margin:0;color:var(--muted);font-size:15px;line-height:1.7;max-width:44em}
   .pattern{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 4px;align-items:center}
@@ -55,8 +53,6 @@
     background:var(--accent);color:var(--accent-ink);
     display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:900;
   }
-
-  /* ---------- layout ---------- */
   .layout{display:grid;grid-template-columns:360px 1fr;gap:16px;align-items:start}
   @media (max-width:860px){.layout{grid-template-columns:1fr}}
   .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
@@ -64,8 +60,6 @@
   .card-body{padding:16px}
   .card h2{font-size:16px;font-weight:900;margin:0 0 4px;display:flex;align-items:center;gap:8px}
   .card .sub{color:var(--muted);font-size:13px;line-height:1.6;margin:0 0 12px}
-
-  /* ---------- dropzone ---------- */
   .drop{
     border:2px dashed var(--line);border-radius:var(--radius);background:var(--panel2);
     padding:26px 16px;text-align:center;transition:border-color .15s,background .15s;
@@ -74,7 +68,6 @@
   .drop .big{font-size:17px;font-weight:900;margin:0 0 4px}
   .drop .small{color:var(--muted);font-size:13px;margin:0 0 14px;line-height:1.6}
   .drop svg{display:block;margin:0 auto 10px;color:var(--accent)}
-
   .btn{
     display:inline-flex;align-items:center;justify-content:center;gap:7px;
     border:1px solid var(--line);background:var(--panel);color:var(--ink);
@@ -86,8 +79,6 @@
   .btn.small{min-height:38px;padding:5px 12px;font-size:13.5px;border-radius:8px}
   .btn.danger:hover{border-color:var(--danger);color:var(--danger)}
   .btnrow{display:flex;flex-wrap:wrap;gap:8px}
-
-  /* ---------- form controls ---------- */
   .field{margin-top:14px}
   .field > label{display:block;font-size:13.5px;font-weight:900;margin-bottom:6px}
   .field .hint{color:var(--muted);font-size:12.5px;line-height:1.6;margin-top:6px}
@@ -112,8 +103,6 @@
   .livefmt .lab{font-weight:900;font-size:12.5px;color:var(--amber)}
   .livefmt .ex{font-size:15.5px}
   .livefmt .ex b{color:var(--amber);font-weight:900}
-
-  /* ---------- file list ---------- */
   .list-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:14px 16px;border-bottom:1px solid var(--line)}
   .list-head h2{margin:0;font-size:16px;font-weight:900}
   .list-head .count{color:var(--muted);font-size:13.5px;font-weight:700}
@@ -167,7 +156,6 @@
   .empty{padding:34px 20px;text-align:center;color:var(--muted);line-height:1.8;font-size:14.5px}
   .empty .exmap{display:inline-block;text-align:left;margin-top:10px;font-size:13.5px;line-height:2}
   .empty .exmap b{color:var(--amber)}
-
   .alert{
     border-radius:10px;padding:11px 14px;font-size:14px;line-height:1.65;margin:12px 16px 4px;
     display:none;
@@ -175,8 +163,6 @@
   .alert.show{display:block}
   .alert.err{background:var(--danger-soft);color:var(--danger)}
   .alert.ok{background:var(--accent-soft);color:var(--accent)}
-
-  /* ---------- sticky action bar ---------- */
   .actionbar{
     position:fixed;left:0;right:0;bottom:0;z-index:20;
     background:var(--panel);border-top:1px solid var(--line);box-shadow:0 -6px 24px rgba(22,32,43,.10);
@@ -202,7 +188,6 @@
 </head>
 <body>
 <div class="wrap">
-
   <header class="intro">
     <h1>每 5 張換一個主檔名，後綴依序 A、B、C、D、E</h1>
     <p>選好照片、填上每一組的主檔名，工具會照順序幫你改名並打包下載。照片只在你的裝置上處理，不會上傳到任何地方。</p>
@@ -218,9 +203,7 @@
       <span><i>4</i>一鍵下載</span>
     </div>
   </header>
-
   <div class="layout">
-    <!-- ===== left: settings ===== -->
     <div>
       <section class="card">
         <div class="card-body">
@@ -235,17 +218,14 @@
           </div>
         </div>
       </section>
-
       <section class="card">
         <div class="card-body">
           <h2>2. 設定主檔名</h2>
           <p class="sub">每一組共用一個主檔名，組內再用 A、B、C… 區分。</p>
-
           <div class="seg" role="group" aria-label="主檔名來源">
             <button type="button" id="modeManual" aria-pressed="true">自己填清單</button>
             <button type="button" id="modeAuto" aria-pressed="false">自動編號</button>
           </div>
-
           <div id="manualBox">
             <div class="field">
               <label for="namesInput">主檔名清單（一行一個）</label>
@@ -256,7 +236,6 @@
               <button class="btn small" type="button" id="exampleBtn">填入範例 aaa / bbb / ccc</button>
             </div>
           </div>
-
           <div id="autoBox" hidden>
             <div class="grid3">
               <div class="field">
@@ -274,7 +253,6 @@
             </div>
             <p class="hint" style="color:var(--muted);font-size:12.5px;line-height:1.6;margin-top:8px">例如開頭填 IMG、起始 1、位數 3，主檔名就是 IMG001、IMG002、IMG003…。開頭文字或起始編號留白，該部分就不會出現在檔名上（編號位數留白則不補 0）；兩個都留白，檔名就只剩 A、B、C…。</p>
           </div>
-
           <div class="grid2">
             <div class="field">
               <label for="groupSize">每組幾張</label>
@@ -291,7 +269,6 @@
               </div>
             </div>
           </div>
-
           <div class="grid2">
             <div class="field">
               <label for="suffixLetters">後綴字母</label>
@@ -306,7 +283,6 @@
               </div>
             </div>
           </div>
-
           <div class="livefmt">
             <span class="lab">改名格式</span>
             <span class="ex mono" id="fmtExample"></span>
@@ -314,8 +290,6 @@
         </div>
       </section>
     </div>
-
-    <!-- ===== right: preview ===== -->
     <section class="card" id="previewCard" aria-label="改名預覽">
       <div class="list-head">
         <h2>3. 預覽確認</h2>
@@ -344,7 +318,6 @@
     </section>
   </div>
 </div>
-
 <div class="actionbar">
   <div class="inner">
     <div class="summary" id="summary">尚未選照片</div>
@@ -353,21 +326,17 @@
     <button class="btn primary" type="button" id="zipBtn" disabled>一鍵下載全部照片（ZIP）</button>
   </div>
 </div>
-
 <script>
 (function(){
   "use strict";
   var $ = function(id){ return document.getElementById(id); };
-
   var state = {
-    files: [],            // {file, url}
-    mode: "manual",       // manual | auto
+    files: [],
+    mode: "manual",
     sep: ".",
     extMode: "lower",
     busy: false
   };
-
-  /* ---------- helpers ---------- */
   function esc(s){
     return String(s).replace(/[&<>"']/g, function(c){
       return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
@@ -379,16 +348,14 @@
   function extOf(name){
     var i = name.lastIndexOf(".");
     if (i <= 0 || i === name.length - 1) return "";
-    return name.slice(i); // includes dot
+    return name.slice(i);
   }
-  function excelLetter(n){ // 0->A ... 25->Z, 26->AA
+  function excelLetter(n){
     var s = "", m = n;
     do { s = String.fromCharCode(65 + (m % 26)) + s; m = Math.floor(m / 26) - 1; } while (m >= 0);
     return s;
   }
   function suffixLetters(){
-    // Blank falls back to the default A-E so a suffix always exists
-    // (without it, files in a group would collide).
     var raw = String($("suffixLetters").value).replace(/\s+/g, "");
     if (!raw) raw = "ABCDE";
     return raw.split("");
@@ -396,8 +363,6 @@
   function suffixAt(pos){
     var letters = suffixLetters();
     if (pos < letters.length) return letters[pos];
-    // Letters exhausted: continue after the last letter (Z -> AA),
-    // keeping its case; a non-letter last char falls back to A, B, C...
     var last = letters[letters.length - 1];
     var code = last.charCodeAt(0);
     var lower = code >= 97 && code <= 122;
@@ -414,15 +379,11 @@
     return n;
   }
   function manualNames(){
-    // Blank lines are kept as an empty main name for that group (only
-    // trailing blank lines are dropped), so a blank entry simply does
-    // not appear in the filename instead of shifting later groups up.
     var lines = $("namesInput").value.split(/\r?\n/).map(cleanName);
     while (lines.length && lines[lines.length - 1] === "") lines.pop();
     return lines;
   }
   function autoName(groupIdx){
-    // A blank field contributes nothing: no default prefix, no number.
     var prefix = cleanName($("autoPrefix").value);
     var startRaw = String($("autoStart").value).trim();
     if (startRaw === "") return prefix;
@@ -441,7 +402,6 @@
     var names = manualNames();
     return groupIdx < names.length ? names[groupIdx] : "";
   }
-  // Returns array parallel to state.files: {main, letter, ext, newName, group, pos}
   function plan(){
     var gs = groupSize();
     return state.files.map(function(item, i){
@@ -452,7 +412,6 @@
       if (state.extMode === "lower") ext = ext.toLowerCase();
       return {
         group: group, pos: pos, main: main, letter: letter, ext: ext,
-        // Blank main name: omit it and its separator entirely (A.jpg, not .A.jpg).
         newName: main ? main + state.sep + letter + ext : letter + ext
       };
     });
@@ -461,8 +420,6 @@
     var msgs = [];
     var total = state.files.length;
     if (!total) return msgs;
-    // A blank main name / number is fine (it is omitted from the
-    // filename); only actual duplicate filenames block the download.
     var seen = {}, dup = [];
     p.forEach(function(r){
       if (!r.newName) return;
@@ -475,33 +432,26 @@
     }
     return msgs;
   }
-
-  /* ---------- render ---------- */
   function fmtExample(){
     var main = state.mode === "auto" ? autoName(0) : (manualNames()[0] || "");
     var base = main ? esc(main) + esc(state.sep) : "";
     $("fmtExample").innerHTML = base + "<b>" + suffixAt(0) + "</b>.jpg" +
       "、" + base + "<b>" + suffixAt(1) + "</b>.jpg …";
   }
-
   function render(){
     fmtExample();
     var p = plan();
     var total = state.files.length;
     var gs = groupSize();
     var groups = total ? Math.ceil(total / gs) : 0;
-
     $("listCount").textContent = total ? ("共 " + total + " 張 · " + groups + " 組") : "";
     $("emptyBox").style.display = total ? "none" : "block";
     $("listFoot").hidden = !total;
     $("clearBtn").disabled = !total;
     $("sortNameBtn").disabled = total < 2;
     $("sortTimeBtn").disabled = total < 2;
-
-    // Mark rows whose new name collides with another row.
     var dupCount = {};
     p.forEach(function(r){ var k = r.newName.toLowerCase(); dupCount[k] = (dupCount[k] || 0) + 1; });
-
     var html = "";
     var lastGroup = -1;
     state.files.forEach(function(item, i){
@@ -533,7 +483,6 @@
         '</span></li>';
     });
     $("rows").innerHTML = html;
-
     var msgs = problems(p);
     var alertBox = $("alertBox");
     if (msgs.length){
@@ -543,12 +492,10 @@
       alertBox.className = "alert err";
       alertBox.textContent = "";
     }
-
     var ready = total > 0 && msgs.length === 0 && !state.busy;
     $("zipBtn").disabled = !ready;
     $("copyBtn").disabled = !ready;
     $("csvBtn").disabled = !ready;
-
     var sum = $("summary");
     if (!total){
       sum.innerHTML = "尚未選照片<span class=\"fine\">選好照片後，這裡會顯示組數與是否可以下載</span>";
@@ -559,14 +506,11 @@
         "<span class=\"fine\">按右邊按鈕，一次打包下載全部改好檔名的照片，ZIP 裡附對照表</span>";
     }
   }
-
-  /* ---------- file intake ---------- */
   function addFiles(list){
     var added = 0, skipped = 0;
     var before = state.files.length;
     Array.prototype.forEach.call(list, function(f){
       if (f.type && f.type.indexOf("image/") !== 0){ skipped++; return; }
-      // Append: batches added later keep their order after earlier ones.
       state.files.push({ file: f, url: URL.createObjectURL(f) });
       added++;
     });
@@ -585,7 +529,6 @@
   function showOk(msg){
     var b = $("okBox"); b.textContent = msg; b.className = "alert ok show";
   }
-
   function openPicker(){ $("fileInput").click(); }
   $("pickBtn").addEventListener("click", openPicker);
   $("addBtn").addEventListener("click", openPicker);
@@ -604,8 +547,6 @@
   drop.addEventListener("drop", function(e){
     if (e.dataTransfer && e.dataTransfer.files) addFiles(e.dataTransfer.files);
   });
-  // The preview list is also a drop target, so later batches can be
-  // dragged straight onto the list and appended in order.
   var preview = $("previewCard");
   ["dragenter","dragover"].forEach(function(ev){
     preview.addEventListener(ev, function(e){
@@ -623,12 +564,9 @@
       addFiles(e.dataTransfer.files);
     }
   });
-  // Prevent the browser from navigating away if a file is dropped outside the zone.
   ["dragover","drop"].forEach(function(ev){
     document.addEventListener(ev, function(e){ e.preventDefault(); });
   });
-
-  /* ---------- list ops ---------- */
   $("rows").addEventListener("click", function(e){
     var btn = e.target.closest ? e.target.closest("button[data-act]") : null;
     if (!btn) return;
@@ -644,7 +582,6 @@
     }
     render();
   });
-
   var dragIdx = null;
   $("rows").addEventListener("dragstart", function(e){
     var row = e.target.closest ? e.target.closest(".row") : null;
@@ -678,7 +615,6 @@
     dragIdx = null;
     render();
   });
-
   $("sortNameBtn").addEventListener("click", function(){
     state.files.sort(function(a, b){
       return a.file.name.localeCompare(b.file.name, "zh-Hant", { numeric: true, sensitivity: "base" });
@@ -695,8 +631,6 @@
     hideOk();
     render();
   });
-
-  /* ---------- settings ---------- */
   function segWire(id, attr, apply){
     $(id).addEventListener("click", function(e){
       var btn = e.target.closest ? e.target.closest("button") : null;
@@ -710,7 +644,6 @@
   }
   segWire("sepSeg", "data-sep", function(v){ state.sep = v; });
   segWire("extSeg", "data-ext", function(v){ state.extMode = v; });
-
   $("modeManual").addEventListener("click", function(){ setMode("manual"); });
   $("modeAuto").addEventListener("click", function(){ setMode("auto"); });
   function setMode(m){
@@ -735,8 +668,6 @@
     render();
     $("namesInput").focus();
   });
-
-  /* ---------- outputs ---------- */
   function mappingText(p){
     return state.files.map(function(item, i){
       return item.file.name + "  ->  " + p[i].newName;
@@ -767,7 +698,6 @@
     var d = new Date(), pad = function(n){ return (n < 10 ? "0" : "") + n; };
     return d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + "-" + pad(d.getHours()) + pad(d.getMinutes());
   }
-
   $("copyBtn").addEventListener("click", function(){
     var text = mappingText(plan());
     function done(){ showOk("檔名清單已複製，可以貼到 LINE 或記事本。"); }
@@ -783,42 +713,33 @@
       ta.remove();
     }
   });
-
   $("csvBtn").addEventListener("click", function(){
     downloadBlob(new Blob([csvText(plan())], { type: "text/csv;charset=utf-8" }),
                  "檔名對照表-" + stamp() + ".csv");
     showOk("對照表已下載（CSV，可用 Excel 開啟）。");
   });
-
   $("zipBtn").addEventListener("click", function(){
     var p = plan();
     if (!state.files.length || problems(p).length) return;
-
     if (typeof JSZip === "undefined"){
-      // Fallback: download each renamed file one by one.
       downloadOneByOne(p);
       showOk("打包元件載入失敗，改為逐張下載改好名的照片，請允許瀏覽器的多檔案下載。");
       return;
     }
-
     state.busy = true;
     var btn = $("zipBtn");
     btn.textContent = "打包中… 0%";
     render();
     btn.disabled = true;
-
     var zip = new JSZip();
     state.files.forEach(function(item, i){ zip.file(p[i].newName, item.file); });
     zip.file("檔名對照表.csv", csvText(p));
-
     zip.generateAsync({ type: "blob", compression: "STORE" }, function(meta){
       btn.textContent = "打包中… " + Math.round(meta.percent) + "%";
     }).then(function(blob){
       downloadBlob(blob, "改名照片-" + stamp() + ".zip");
       showOk("完成！" + state.files.length + " 張照片已改名並打包成 ZIP，解壓縮後就是新檔名。");
     }).catch(function(){
-      // Packing failed (e.g. too many / too large files): fall back to
-      // downloading the renamed files one by one instead of failing.
       downloadOneByOne(p);
       showOk("打包失敗，改為逐張下載改好名的照片，請允許瀏覽器的多檔案下載；也可以分批處理再試一次。");
     }).then(function(){
@@ -827,7 +748,6 @@
       render();
     });
   });
-
   render();
 })();
 </script>
